@@ -25,10 +25,10 @@ function productCardHTML(product) {
   const categoryLabel = d["cat_" + product.category] || product.categoryLabel;
   return `
     <article class="product-card">
-      <a class="product-image" href="${categoryPageFor(product.category)}">
+      <button type="button" class="product-image" data-quick-view="${product.id}" aria-label="${d.view_details}: ${product.name}">
         <span class="product-badge">${categoryLabel}</span>
         <img src="${product.image}" alt="${product.alt || product.name}" loading="lazy">
-      </a>
+      </button>
       <div class="product-info">
         <h3 class="product-name">${product.name}</h3>
         <p class="product-price">${formatPrice(product.price)}</p>
@@ -36,10 +36,105 @@ function productCardHTML(product) {
           <a class="btn btn-sm btn-whatsapp" href="${whatsappLink(product)}" target="_blank" rel="noopener">${d.whatsapp}</a>
           <a class="btn btn-sm btn-telegram" href="${telegramLink()}" target="_blank" rel="noopener">${d.telegram}</a>
           <button type="button" class="btn btn-sm cart-add-btn" data-add-to-cart="${product.id}" aria-label="${d.add_to_cart}" title="${d.add_to_cart}">&#128722;</button>
+          <button type="button" class="btn btn-sm btn-view" data-quick-view="${product.id}" aria-label="${d.view_details}" title="${d.view_details}">&#128269;</button>
         </div>
       </div>
     </article>
   `;
+}
+
+/* ===== Product quick view (photo zoom + description) ===== */
+
+let _modalProductId = null;
+
+function openProductModal(productId) {
+  const product = PRODUCTS.find((p) => p.id === productId);
+  if (!product) return;
+  const d = dict();
+  const categoryLabel = d["cat_" + product.category] || product.categoryLabel;
+  _modalProductId = productId;
+
+  const media = document.getElementById("product-modal-media");
+  const img = document.getElementById("product-modal-img");
+  media.classList.remove("zoomed");
+  img.src = product.image;
+  img.alt = product.alt || product.name;
+
+  document.getElementById("product-modal-badge").textContent = categoryLabel;
+  document.getElementById("product-modal-title").textContent = product.name;
+  document.getElementById("product-modal-price").textContent = formatPrice(product.price);
+  document.getElementById("product-modal-description").textContent = product.description || product.alt || "";
+  document.getElementById("product-modal-actions").innerHTML = `
+    <a class="btn btn-whatsapp" href="${whatsappLink(product)}" target="_blank" rel="noopener">${d.whatsapp}</a>
+    <a class="btn btn-telegram" href="${telegramLink()}" target="_blank" rel="noopener">${d.telegram}</a>
+    <button type="button" class="btn btn-primary" data-add-to-cart="${product.id}">${d.add_to_cart}</button>
+  `;
+
+  document.getElementById("product-modal-overlay").classList.add("open");
+  document.getElementById("product-modal").classList.add("open");
+  document.body.classList.add("modal-open");
+}
+
+function closeProductModal() {
+  const overlay = document.getElementById("product-modal-overlay");
+  const modal = document.getElementById("product-modal");
+  if (overlay) overlay.classList.remove("open");
+  if (modal) modal.classList.remove("open");
+  document.body.classList.remove("modal-open");
+  _modalProductId = null;
+}
+
+function initProductModal() {
+  if (document.getElementById("product-modal")) return;
+  const d = dict();
+
+  const overlay = document.createElement("div");
+  overlay.id = "product-modal-overlay";
+  overlay.className = "product-modal-overlay";
+  document.body.appendChild(overlay);
+
+  const modal = document.createElement("div");
+  modal.id = "product-modal";
+  modal.className = "product-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "product-modal-title");
+  modal.innerHTML = `
+    <button type="button" class="product-modal-close" id="product-modal-close" aria-label="${d.quick_view_close}">&times;</button>
+    <div class="product-modal-media" id="product-modal-media">
+      <img id="product-modal-img" src="" alt="">
+    </div>
+    <div class="product-modal-info">
+      <span class="product-badge" id="product-modal-badge"></span>
+      <h2 id="product-modal-title"></h2>
+      <p class="product-modal-price" id="product-modal-price"></p>
+      <p class="product-modal-description" id="product-modal-description"></p>
+      <div class="product-modal-actions" id="product-modal-actions"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  overlay.addEventListener("click", closeProductModal);
+  document.getElementById("product-modal-close").addEventListener("click", closeProductModal);
+  document.getElementById("product-modal-media").addEventListener("click", (e) => {
+    e.currentTarget.classList.toggle("zoomed");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeProductModal();
+  });
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-quick-view]");
+    if (trigger) {
+      e.preventDefault();
+      openProductModal(Number(trigger.getAttribute("data-quick-view")));
+      return;
+    }
+    if (e.target.closest("#product-modal [data-add-to-cart]")) {
+      closeProductModal();
+    }
+  });
 }
 
 /* ===== Cart (WhatsApp order basket, no payment) ===== */
@@ -307,6 +402,9 @@ document.addEventListener("languagechange", () => {
   if (_lastGridRender) _lastGridRender();
   fillDynamicContent();
   renderCart();
+  const closeBtn = document.getElementById("product-modal-close");
+  if (closeBtn) closeBtn.setAttribute("aria-label", dict().quick_view_close);
+  if (_modalProductId !== null) openProductModal(_modalProductId);
 });
 
 const PROMO_MESSAGES = [
@@ -400,6 +498,7 @@ function initHeaderFooter() {
   initPromoTicker();
   initFloatingWhatsapp();
   initCart();
+  initProductModal();
   fillDynamicContent();
 
   // Mobile nav toggle

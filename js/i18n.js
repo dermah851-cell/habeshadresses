@@ -49,6 +49,8 @@ const TRANSLATIONS = {
     cart_each: "each",
     cart_msg_intro: "Hello! I'd like to order the following items:",
     cart_msg_total: "Total",
+    view_details: "View Details",
+    quick_view_close: "Close",
 
     shop_collection: "Shop the Collection",
     order_whatsapp: "Order on WhatsApp",
@@ -213,6 +215,8 @@ const TRANSLATIONS = {
     cart_each: "በእያንዳንዱ",
     cart_msg_intro: "ሰላም! የሚከተሉትን ዕቃዎች ማዘዝ እፈልጋለው:",
     cart_msg_total: "ጠቅላላ",
+    view_details: "ዝርዝር ይመልከቱ",
+    quick_view_close: "ዝጋ",
 
     shop_collection: "ግዢ ይጀምሩ",
     order_whatsapp: "በዋትስአፕ ይዘዙ",
