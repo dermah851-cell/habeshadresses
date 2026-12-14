@@ -501,16 +501,37 @@ function initHeaderFooter() {
   initProductModal();
   fillDynamicContent();
 
-  // Mobile nav toggle
+  // Left sidebar nav: off-canvas on small screens, toggled by hamburger
   const toggle = document.getElementById("nav-toggle");
+  const header = document.querySelector(".site-header");
   const nav = document.getElementById("main-nav");
-  if (toggle && nav) {
+  let navOverlay = document.getElementById("nav-overlay");
+  if (!navOverlay) {
+    navOverlay = document.createElement("div");
+    navOverlay.id = "nav-overlay";
+    navOverlay.className = "nav-overlay";
+    document.body.appendChild(navOverlay);
+  }
+  const closeNav = () => {
+    if (header) header.classList.remove("open");
+    navOverlay.classList.remove("open");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+  };
+  if (toggle && header) {
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", () => {
-      const isOpen = nav.classList.toggle("open");
+      const isOpen = header.classList.toggle("open");
+      navOverlay.classList.toggle("open", isOpen);
       toggle.setAttribute("aria-expanded", String(isOpen));
     });
+    navOverlay.addEventListener("click", closeNav);
+    if (nav) {
+      nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", closeNav));
+    }
   }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeNav();
+  });
 
   // Highlight active nav link
   const path = window.location.pathname.split("/").pop() || "index.html";
